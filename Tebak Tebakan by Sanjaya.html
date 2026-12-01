@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TEBAK TEBAKAN BY SANJAYA</title>
+  <!-- Memuat Tailwind CSS untuk tata letak responsif dan utilitas modern -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Memuat Font Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Memuat Ikon Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --bg-card: rgba(17, 24, 39, 0.82);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(circle at 15% 12%, rgba(56, 189, 248, 0.14), transparent 36%),
+        radial-gradient(circle at 85% 20%, rgba(245, 158, 11, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 88%, rgba(139, 92, 246, 0.12), transparent 45%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Efek kartu kaca dengan garis batas halus */
+    .glass-panel {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Kursor berkedip pada animasi mengetik pertanyaan */
+    .typing-cursor::after {
+      content: "|";
+      display: inline-block;
+      margin-left: 2px;
+      color: #fbbf24;
+      animation: blinkCursor 0.8s infinite;
+    }
+
+    .typing-done::after {
+      display: none;
+    }
+
+    @keyframes blinkCursor {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    /* Efek kilat hijau saat jawaban benar */
+    .flash-success {
+      border-color: rgba(16, 185, 129, 0.75) !important;
+      box-shadow: 0 0 32px rgba(16, 185, 129, 0.28), 0 20px 50px rgba(0, 0, 0, 0.45) !important;
+      animation: popGlow 0.35s ease;
+    }
+
+    /* Efek getaran dan kilat merah saat jawaban salah */
+    .flash-error {
+      border-color: rgba(244, 63, 94, 0.75) !important;
+      box-shadow: 0 0 28px rgba(244, 63, 94, 0.22), 0 20px 50px rgba(0, 0, 0, 0.45) !important;
+      animation: shakeCard 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    @keyframes popGlow {
+      0% { transform: scale(0.99); }
+      60% { transform: scale(1.01); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes shakeCard {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-in {
+      animation: fadeSlideUp 0.28s ease forwards;
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between antialiased selection:bg-amber-400 selection:text-slate-950">
+
+  <!-- Header Navigasi & Skor -->
+  <header class="sticky top-0 z-20 glass-panel border-x-0 border-t-0 px-4 py-3">
+    <div class="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <button
+        type="button"
+        onclick="renderMenu()"
+        class="flex items-center gap-2.5 text-left group focus:outline-none"
+        title="Kembali ke Menu Utama"
+      >
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/20 group-hover:scale-105 transition-transform">
+          <i data-lucide="search" class="w-5 h-5 stroke-[2.5]"></i>
+        </div>
+        <div>
+          <div class="text-sm sm:text-base font-extrabold tracking-tight text-white">
+            TEBAK TEBAKAN <span class="text-amber-400">BY SANJAYA</span>
+          </div>
+          <div class="text-[11px] font-mono text-slate-400">Kuis &amp; Misteri Interaktif</div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <div class="px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/70 flex items-center gap-1.5 text-xs sm:text-sm font-mono">
+          <i data-lucide="flame" class="w-4 h-4 text-orange-400"></i>
+          <span class="text-slate-400 hidden sm:inline">Streak:</span>
+          <span id="header-streak" class="font-bold text-orange-300">0</span>
+        </div>
+
+        <div class="px-3 py-1.5 rounded-xl bg-slate-900/90 border border-amber-500/30 flex items-center gap-1.5 text-xs sm:text-sm font-mono">
+          <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
+          <span class="text-slate-400 hidden sm:inline">Skor:</span>
+          <span id="header-score" class="font-bold text-amber-300">0</span>
+        </div>
+
+        <button
+          type="button"
+          onclick="openResetModal()"
+          class="p-2 rounded-xl bg-slate-900/90 hover:bg-rose-950/60 text-slate-400 hover:text-rose-300 border border-slate-700/70 hover:border-rose-500/40 transition-colors"
+          title="Reset Skor &amp; Progres"
+          aria-label="Reset Skor dan Progres"
+        >
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Wadah Konten Utama -->
+  <main id="app" class="flex-grow w-full max-w-3xl mx-auto px-4 py-6 sm:py-8 flex flex-col justify-center">
+    <!-- Konten di-render oleh JavaScript -->
+  </main>
+
+  <!-- Footer -->
+  <footer class="py-4 px-4 text-center text-xs text-slate-500 border-t border-slate-800/60">
+    TEBAK TEBAKAN BY SANJAYA &bull; 4 Kategori (12 Soal) &bull; Sistem 3 Klu Bertahap
+  </footer>
+
+  <!-- Modal Konfirmasi Reset -->
+  <div
+    id="reset-modal"
+    class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+  >
+    <div class="glass-panel rounded-2xl max-w-sm w-full p-6 space-y-4 animate-in">
+      <div class="flex items-center gap-3 text-rose-400">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h2 class="font-bold text-base sm:text-lg text-white">Reset Skor &amp; Progres?</h2>
+      </div>
+      <p class="text-sm text-slate-300 leading-relaxed">
+        Total skor, streak, dan catatan soal selesai akan dikembalikan ke awal.
+      </p>
+      <div class="flex items-center justify-end gap-2.5 pt-1">
+        <button
+          type="button"
+          onclick="closeResetModal()"
+          class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
+        >
+          Batal
+        </button>
+        <button
+          type="button"
+          onclick="confirmReset()"
+          class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white transition-colors"
+        >
+          Ya, Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Kunci penyimpanan progres pada localStorage browser.
+     */
+    const STORAGE_KEY = "tebak_tebakan_by_sanjaya_v1";
+
+    /**
+     * Bank soal utama: 4 kategori utama, masing-masing 3 soal (total 12 soal).
+     */
+    const DATABASE_SOAL = {
+      "1": {
+        nama: "Tebakan Dasar & Umum",
+        deskripsi: "Pengamatan benda sehari-hari yang penuh makna tersembunyi.",
+        icon: "compass",
+        accent: "sky",
+        btnClass: "from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 shadow-sky-500/20",
+        badgeClass: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+        soal: [
+          {
+            id: "DS-1",
+            pertanyaan: "Aku punya kota tapi tidak punya rumah. Aku punya gunung tapi tidak punya pohon. Aku punya air tapi tidak punya ikan. Apakah aku?",
+            jawaban: ["peta"],
+            klu: [
+              "Benda ini sering dipakai saat sedang tersesat atau mencari alamat.",
+              "Bentuknya bisa berupa lembaran kertas atau aplikasi di HP.",
+              "Menunjukkan gambaran permukaan bumi dari atas."
+            ],
+            penjelasan: "Peta menggambarkan kota, gunung, dan lautan/sungai, tapi tentu tidak ada wujud fisiknya."
+          },
+          {
+            id: "DS-2",
+            pertanyaan: "Semakin banyak kamu mengambilnya, semakin banyak pula yang kamu tinggalkan. Apakah itu?",
+            jawaban: ["langkah", "jejak kaki", "langkah kaki"],
+            klu: [
+              "Hal ini terjadi setiap kali kamu berpindah tempat dengan berjalan.",
+              "Berhubungan erat dengan kaki.",
+              "Sering tertinggal di atas pasir pantai atau tanah basah."
+            ],
+            penjelasan: "Setiap langkah yang kamu ambil akan meninggalkan jejak langkah di belakangmu."
+          },
+          {
+            id: "DS-3",
+            pertanyaan: "Aku selalu basah saat sedang mengeringkan sesuatu. Apakah aku?",
+            jawaban: ["handuk", "kain lap", "lap"],
+            klu: [
+              "Benda ini biasanya ada di kamar mandi atau dapur.",
+              "Terbuat dari bahan kain yang mudah menyerap air.",
+              "Kamu menggunakannya setelah selesai mandi."
+            ],
+            penjelasan: "Handuk menyerap air dari tubuh kita sehingga ia menjadi basah saat mengeringkan."
+          }
+        ]
+      },
+      "2": {
+        nama: "Humor & Tebakan Receh",
+        deskripsi: "Teka-teki plesetan ringan dan lucu untuk mencairkan suasana.",
+        icon: "smile",
+        accent: "purple",
+        btnClass: "from-purple-500 to-fuchsia-600 hover:from-purple-400 hover:to-fuchsia-500 shadow-purple-500/20",
+        badgeClass: "bg-purple-500/15 text-purple-300 border-purple-500/30",
+        soal: [
+          {
+            id: "HM-1",
+            pertanyaan: "Hewan apa yang paling tidak sopan?",
+            jawaban: ["kutu"],
+            klu: [
+              "Hewan ini ukurannya sangat kecil.",
+              "Sering bikin gatal di kepala.",
+              "Karena dia suka menginjak-injak kepala orang!"
+            ],
+            penjelasan: "Kutu! Karena kerjanya nginjak-nginjak kepala orang tanpa permisi."
+          },
+          {
+            id: "HM-2",
+            pertanyaan: "Sayur apa yang jago nyanyi?",
+            jawaban: ["kolplay", "kol play", "coldplay"],
+            klu: [
+              "Sayur ini bentuknya bulat dan berlapis-lapis.",
+              "Plesetan dari nama band terkenal asal Inggris.",
+              "Vokalis band aslinya bernama Chris Martin."
+            ],
+            penjelasan: "Kolplay (plesetan dari Coldplay)."
+          },
+          {
+            id: "HM-3",
+            pertanyaan: "Kenapa pohon kelapa di depan rumah harus ditebang?",
+            jawaban: ["kalau dicabut berat", "berat", "susah dicabut"],
+            klu: [
+              "Jawabannya sangat logis dan berhubungan dengan tenaga manusia.",
+              "Bandingkan antara memotong dengan menariknya dari akar.",
+              "Soalnya kalau dicabut..."
+            ],
+            penjelasan: "Soalnya kalau dicabut berat! Jadi ya harus ditebang."
+          }
+        ]
+      },
+      "3": {
+        nama: "Teka-Teki Logika",
+        deskripsi: "Uji ketelitian membaca detail dan jebakan asumsi.",
+        icon: "brain-circuit",
+        accent: "cyan",
+        btnClass: "from-cyan-500 to-teal-600 hover:from-cyan-400 hover:to-teal-500 shadow-cyan-500/20",
+        badgeClass: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30",
+        soal: [
+          {
+            id: "LG-1",
+            pertanyaan: "Ayah Rina punya 5 anak: Nana, Nini, Nunu, Nene. Siapa nama anak kelima?",
+            jawaban: ["rina"],
+            klu: [
+              "Baca kembali kalimat pertama dengan sangat teliti.",
+              "Namanya tidak berawalan huruf 'N'.",
+              "Siapa yang punya ayah di soal ini?"
+            ],
+            penjelasan: "Rina! Karena yang diceritakan adalah 'Ayah Rina'."
+          },
+          {
+            id: "LG-2",
+            pertanyaan: "Sebuah kereta api listrik melaju ke arah utara dengan kecepatan 100 km/jam. Angin bertiup kencang dari arah barat ke timur. Ke arah manakah asap kereta itu mengepul?",
+            jawaban: ["tidak ada asap", "tidak mengepul", "kereta listrik tidak berasap", "tidak kemana-mana"],
+            klu: [
+              "Perhatikan jenis tenaga penggerak keretanya.",
+              "Apakah kereta ini menggunakan batu bara atau solar?",
+              "Kereta listrik tidak menghasilkan asap."
+            ],
+            penjelasan: "Kereta api listrik tidak mengeluarkan asap sama sekali."
+          },
+          {
+            id: "LG-3",
+            pertanyaan: "Jika kamu ikut lomba lari dan berhasil menyalip orang di posisi nomor 2, sekarang kamu ada di posisi nomor berapa?",
+            jawaban: ["2", "dua", "nomor 2", "peringkat 2"],
+            klu: [
+              "Bukan posisi pertama.",
+              "Kamu mengambil alih posisi orang yang baru saja kamu lewati.",
+              "Orang nomor 1 masih ada di depanmu."
+            ],
+            penjelasan: "Kamu berada di posisi nomor 2, karena kamu menggantikan posisi orang kedua yang kamu salip."
+          }
+        ]
+      },
+      "4": {
+        nama: "Kasus Detektif & Misteri",
+        deskripsi: "Analisis alibi, kejanggalan TKP, dan temukan kebenarannya.",
+        icon: "venetian-mask",
+        accent: "amber",
+        btnClass: "from-amber-400 to-orange-600 hover:from-amber-300 hover:to-orange-500 shadow-amber-500/20",
+        badgeClass: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+        soal: [
+          {
+            id: "DT-1",
+            pertanyaan: "KASUS 1: Seorang pria ditemukan tewas di dalam ruang kerjanya yang terkunci dari dalam. Di mejanya ada pistol, tape recorder, dan segelas air. Saat detektif menekan tombol 'Play' pada tape recorder, terdengar suara pria itu berkata: 'Aku sudah tidak tahan lagi dengan hidup ini,' lalu terdengar suara tembakan. Detektif langsung tahu itu pembunuhan, bukan bunuh diri. Kenapa?",
+            jawaban: ["tape recorder diputar ulang", "siapa yang menekan tombol rewind", "kasetnya sudah diputar ulang", "tombol rewind", "menggulung kaset", "rewind"],
+            klu: [
+              "Perhatikan kondisi alat perekam (tape recorder) saat detektif datang.",
+              "Jika pria itu langsung meninggal setelah menembak dirinya, bagaimana rekaman itu bisa kembali ke awal?",
+              "Seseorang pasti telah menekan tombol 'Rewind' (putar balik) setelah tembakan terjadi."
+            ],
+            penjelasan: "Jika dia bunuh diri, tidak mungkin dia bisa menekan tombol 'Rewind' (putar balik) agar kasetnya siap diputar dari awal oleh detektif. Pelaku pembunuhanlah yang memutar balik kaset itu."
+          },
+          {
+            id: "DT-2",
+            pertanyaan: "KASUS 2: Pada hari Minggu pagi, terjadi perampokan di sebuah rumah mewah. Polisi memeriksa 4 orang di rumah itu. Istri: 'Saya sedang tidur.' Koki: 'Saya sedang menyiapkan sarapan.' Tukang Kebun: 'Saya sedang memetik sayuran.' Pembantu: 'Saya sedang mengambil surat di kotak pos.' Siapa yang berbohong?",
+            jawaban: ["pembantu"],
+            klu: [
+              "Perhatikan hari kejadian perampokan tersebut.",
+              "Kejadiannya berlangsung pada hari Minggu pagi.",
+              "Apakah tukang pos mengantar surat di hari Minggu?"
+            ],
+            penjelasan: "Pembantu berbohong karena kantor pos tutup pada hari Minggu, jadi tidak ada pengiriman surat."
+          },
+          {
+            id: "DT-3",
+            pertanyaan: "KASUS 3: Seorang pria ditemukan meninggal tergantung di tengah ruangan kosong. Tidak ada kursi, meja, atau benda apa pun di ruangan itu untuk dia panjat. Hanya ada genangan air di lantai tepat di bawah kakinya. Bagaimana dia melakukannya?",
+            jawaban: ["balok es", "es batu", "berdiri di atas es", "es"],
+            klu: [
+              "Genangan air di lantai adalah petunjuk utamanya.",
+              "Benda padat apa yang jika dibiarkan lama-kelamaan akan berubah menjadi genangan air?",
+              "Dia berdiri di atas benda dingin yang perlahan mencair."
+            ],
+            penjelasan: "Dia berdiri di atas balok es yang besar. Setelah esnya mencair seluruhnya, yang tersisa hanyalah genangan air."
+          }
+        ]
+      }
+    };
+
+    // State aplikasi
+    const state = {
+      skor: 0,
+      streak: 0,
+      selesaiIds: [],
+      modeAktif: null,
+      antreanSoal: [],
+      indeksSoal: 0,
+      kluTerbuka: 0,
+      poinSoal: 100,
+      sudahSelesaiSoal: false,
+      typingTimer: null
+    };
+
+    const appEl = document.getElementById("app");
+
+    // Memuat progres tersimpan dari localStorage
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.skor === "number") state.skor = parsed.skor;
+        if (typeof parsed.streak === "number") state.streak = parsed.streak;
+        if (Array.isArray(parsed.selesaiIds)) state.selesaiIds = parsed.selesaiIds;
+      } catch (err) {
+        console.warn("Tidak dapat memuat progres tersimpan:", err);
+      }
+    }
+
+    // Menyimpan progres ke localStorage
+    function saveProgress() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            skor: state.skor,
+            streak: state.streak,
+            selesaiIds: state.selesaiIds
+          })
+        );
+      } catch (err) {
+        console.warn("Tidak dapat menyimpan progres:", err);
+      }
+    }
+
+    // Memperbarui angka skor dan streak pada header
+    function updateHeader() {
+      document.getElementById("header-score").textContent = state.skor;
+      document.getElementById("header-streak").textContent = state.streak;
+    }
+
+    // Menghentikan timer animasi mengetik yang sedang berjalan
+    function clearTypingAnimation() {
+      if (state.typingTimer !== null) {
+        clearTimeout(state.typingTimer);
+        state.typingTimer = null;
+      }
+    }
+
+    // Mengacak urutan array dengan algoritma Fisher-Yates
+    function shuffleArray(list) {
+      const salinan = [...list];
+      for (let i = salinan.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [salinan[i], salinan[j]] = [salinan[j], salinan[i]];
+      }
+      return salinan;
+    }
+
+    // Menormalkan teks untuk pencocokan jawaban yang fleksibel
+    function normalizeAnswer(text) {
+      return text
+        .toLowerCase()
+        .trim()
+        .replace(/[^\p{L}\p{N}\s]/gu, " ")
+        .replace(/\s+/g, " ");
+    }
+
+    // Memeriksa apakah jawaban pengguna cocok dengan salah satu kunci jawaban
+    function isAnswerCorrect(userInput, daftarJawaban) {
+      const bersih = normalizeAnswer(userInput);
+      if (!bersih) return false;
+
+      return daftarJawaban.some((kunci) => {
+        const kunciBersih = normalizeAnswer(kunci);
+        if (!kunciBersih) return false;
+        if (bersih === kunciBersih) return true;
+        // Cocok jika kata kunci cukup jelas (>= 3 karakter) berada di jawaban pengguna
+        if (kunciBersih.length >= 3 && bersih.includes(kunciBersih)) return true;
+        // Cocok jika jawaban pengguna spesifik (>= 4 karakter) berada di kunci jawaban
+        if (bersih.length >= 4 && kunciBersih.includes(bersih)) return true;
+        return false;
+      });
+    }
+
+    // Merender halaman menu utama
+    function renderMenu() {
+      clearTypingAnimation();
+      state.modeAktif = null;
+      updateHeader();
+
+      const cardsHtml = Object.entries(DATABASE_SOAL)
+        .map(([key, kat]) => {
+          const total = kat.soal.length;
+          const selesai = kat.soal.filter((item) => state.selesaiIds.includes(item.id)).length;
+          return `
+            <button
+              type="button"
+              onclick="startGame('${key}')"
+              class="glass-panel rounded-2xl p-5 text-left hover:border-slate-500/60 transition-all duration-200 hover:-translate-y-0.5 flex flex-col justify-between gap-4 group"
+            >
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="w-10 h-10 rounded-xl border ${kat.badgeClass} flex items-center justify-center group-hover:scale-105 transition-transform">
+                    <i data-lucide="${kat.icon}" class="w-5 h-5"></i>
+                  </div>
+                  <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700/70 text-slate-300">
+                    ${selesai}/${total} Selesai
+                  </span>
+                </div>
+                <h3 class="text-base sm:text-lg font-bold text-white group-hover:text-amber-300 transition-colors">
+                  ${kat.nama}
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                  ${kat.deskripsi}
+                </p>
+              </div>
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300">
+                <span>Mulai Kategori</span>
+                <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+              </div>
+            </button>
+          `;
+        })
+        .join("");
+
+      appEl.innerHTML = `
+        <section class="space-y-6 animate-in">
+          <div class="glass-panel rounded-3xl p-6 sm:p-8 text-center relative overflow-hidden">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-mono font-semibold mb-3">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>4 KATEGORI &bull; 12 SOAL &bull; MAKS. 3 KLU</span>
+            </div>
+            <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+              TEBAK TEBAKAN <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400">BY SANJAYA</span>
+            </h1>
+            <p class="text-sm sm:text-base text-slate-300 max-w-xl mx-auto mt-2.5 leading-relaxed">
+              Pilih kategori di bawah untuk mulai bermain. Tiap soal bernilai <strong class="text-emerald-300">100 poin</strong> dan membuka 1 klu mengurangi <strong class="text-amber-300">20 poin</strong>.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            ${cardsHtml}
+          </div>
+
+          <button
+            type="button"
+            onclick="startGame('acak')"
+            class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
+          >
+            <i data-lucide="shuffle" class="w-5 h-5 stroke-[2.4]"></i>
+            <span>Mode Acak (Semua 12 Soal dari 4 Kategori)</span>
+          </button>
+        </section>
+      `;
+
+      lucide.createIcons();
+    }
+
+    // Memulai sesi kuis berdasarkan kategori atau mode acak
+    function startGame(mode) {
+      state.modeAktif = mode;
+      let kumpulan = [];
+
+      if (mode === "acak") {
+        Object.values(DATABASE_SOAL).forEach((kat) => {
+          kat.soal.forEach((s) => {
+            kumpulan.push({ ...s, kategoriNama: kat.nama, badgeClass: kat.badgeClass });
+          });
+        });
+      } else if (DATABASE_SOAL[mode]) {
+        const kat = DATABASE_SOAL[mode];
+        kumpulan = kat.soal.map((s) => ({
+          ...s,
+          kategoriNama: kat.nama,
+          badgeClass: kat.badgeClass
+        }));
+      } else {
+        renderMenu();
+        return;
+      }
+
+      state.antreanSoal = shuffleArray(kumpulan);
+      state.indeksSoal = 0;
+      renderQuestion();
+    }
+
+    // Merender soal aktif beserta area 3 klu dan input jawaban
+    function renderQuestion() {
+      clearTypingAnimation();
+      updateHeader();
+
+      if (state.indeksSoal >= state.antreanSoal.length) {
+        renderSummary();
+        return;
+      }
+
+      state.kluTerbuka = 0;
+      state.poinSoal = 100;
+      state.sudahSelesaiSoal = false;
+
+      const item = state.antreanSoal[state.indeksSoal];
+      const totalSoal = state.antreanSoal.length;
+
+      appEl.innerHTML = `
+        <section class="space-y-4 animate-in">
+          <!-- Baris navigasi atas -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onclick="renderMenu()"
+              class="px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/70 text-xs sm:text-sm font-semibold text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+            >
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              <span>Menu Utama</span>
+            </button>
+
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1.5 rounded-xl border text-xs font-bold ${item.badgeClass}">
+                ${item.kategoriNama}
+              </span>
+              <span class="px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/70 text-xs font-mono text-slate-300">
+                Soal ${state.indeksSoal + 1}/${totalSoal}
+              </span>
+            </div>
+          </div>
+
+          <!-- Kartu Pertanyaan -->
+          <div id="question-card" class="glass-panel rounded-3xl p-5 sm:p-7 transition-all duration-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="text-xs font-mono uppercase tracking-wider text-slate-400">
+                Pertanyaan &bull; ${item.id}
+              </span>
+              <span
+                id="potential-points"
+                class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-mono font-bold"
+              >
+                Potensi: +100 Poin
+              </span>
+            </div>
+
+            <div
+              id="question-text"
+              class="text-base sm:text-xl font-semibold text-white leading-relaxed min-h-[4.5rem] typing-cursor"
+            ></div>
+          </div>
+
+          <!-- Kartu 3 Klu Bertahap -->
+          <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-300">
+                <i data-lucide="lightbulb" class="w-4 h-4"></i>
+                <span>Bantuan Klu (Maks. 3 Klu)</span>
+              </div>
+              <span class="text-[11px] font-mono text-slate-400">-20 poin per klu</span>
+            </div>
+
+            <div class="space-y-2">
+              ${[0, 1, 2]
+                .map(
+                  (idx) => `
+                <div
+                  id="clue-box-${idx}"
+                  class="rounded-xl px-3.5 py-2.5 bg-slate-900/75 border border-slate-800 text-xs sm:text-sm text-slate-400 italic transition-all"
+                >
+                  Klu ${idx + 1}: Terkunci
+                </div>
+              `
+                )
+                .join("")}
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <button
+                type="button"
+                id="btn-clue-0"
+                onclick="openClue(0)"
+                class="py-2.5 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all"
+              >
+                <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                <span>Buka Klu 1</span>
+              </button>
+              <button
+                type="button"
+                id="btn-clue-1"
+                onclick="openClue(1)"
+                disabled
+                class="py-2.5 px-3 rounded-xl bg-slate-900 border border-slate-800 text-slate-500 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed transition-all"
+              >
+                <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                <span>Klu 2</span>
+              </button>
+              <button
+                type="button"
+                id="btn-clue-2"
+                onclick="openClue(2)"
+                disabled
+                class="py-2.5 px-3 rounded-xl bg-slate-900 border border-slate-800 text-slate-500 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed transition-all"
+              >
+                <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                <span>Klu 3</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Kartu Input Jawaban & Hasil -->
+          <div id="action-card" class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3.5">
+            <form id="answer-form" onsubmit="submitAnswer(event)" class="space-y-3">
+              <label for="answer-input" class="block text-xs font-mono uppercase tracking-wider text-slate-400">
+                Ketik Jawabanmu
+              </label>
+              <input
+                type="text"
+                id="answer-input"
+                autocomplete="off"
+                placeholder="Tulis jawaban di sini lalu tekan Enter atau Kirim..."
+                class="w-full rounded-xl bg-slate-950/85 border border-slate-700 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 px-4 py-3 text-sm sm:text-base text-white placeholder-slate-500 outline-none transition-all"
+              />
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <button
+                  type="submit"
+                  id="btn-submit"
+                  class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/15 transition-all"
+                >
+                  <i data-lucide="send" class="w-4 h-4 stroke-[2.4]"></i>
+                  <span>Kirim Jawaban</span>
+                </button>
+                <button
+                  type="button"
+                  id="btn-giveup"
+                  onclick="giveUpQuestion()"
+                  class="py-3 px-4 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/35 text-rose-200 font-bold text-sm flex items-center justify-center gap-2 transition-all"
+                >
+                  <i data-lucide="flag" class="w-4 h-4"></i>
+                  <span>Menyerah &amp; Lihat Jawaban</span>
+                </button>
+              </div>
+            </form>
+
+            <div id="feedback-box" class="hidden rounded-xl p-3.5 text-sm leading-relaxed border"></div>
+
+            <div id="next-action-box" class="hidden pt-1 flex justify-end">
+              <button
+                type="button"
+                onclick="nextQuestion()"
+                class="w-full sm:w-auto py-3 px-6 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold text-sm inline-flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition-all"
+              >
+                <span>${state.indeksSoal + 1 < totalSoal ? "Soal Berikutnya" : "Lihat Ringkasan Skor"}</span>
+                <i data-lucide="arrow-right" class="w-4 h-4 stroke-[2.5]"></i>
+              </button>
+            </div>
+          </div>
+        </section>
+      `;
+
+      lucide.createIcons();
+      animateQuestionText(item.pertanyaan, 0);
+
+      const inputEl = document.getElementById("answer-input");
+      if (inputEl && window.innerWidth >= 640) {
+        inputEl.focus();
+      }
+    }
+
+    // Animasi mengetik teks pertanyaan secara bertahap
+    function animateQuestionText(fullText, index) {
+      const target = document.getElementById("question-text");
+      if (!target) return;
+
+      if (index <= fullText.length) {
+        target.textContent = fullText.slice(0, index);
+        state.typingTimer = setTimeout(() => {
+          animateQuestionText(fullText, index + 1);
+        }, 15);
+      } else {
+        target.classList.add("typing-done");
+        state.typingTimer = null;
+      }
+    }
+
+    // Membuka klu secara berurutan (Klu 1 -> Klu 2 -> Klu 3)
+    function openClue(clueIndex) {
+      if (state.sudahSelesaiSoal) return;
+      if (clueIndex !== state.kluTerbuka || state.kluTerbuka >= 3) return;
+
+      const item = state.antreanSoal[state.indeksSoal];
+      const box = document.getElementById(`clue-box-${clueIndex}`);
+      const btn = document.getElementById(`btn-clue-${clueIndex}`);
+
+      if (box) {
+        box.className = "rounded-xl px-3.5 py-2.5 bg-amber-950/35 border border-amber-400/35 text-xs sm:text-sm text-amber-100 not-italic font-medium animate-in";
+        box.textContent = `Klu ${clueIndex + 1}: ${item.klu[clueIndex]}`;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.className = "py-2.5 px-3 rounded-xl bg-slate-900/70 border border-slate-800 text-amber-300/70 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 opacity-70 cursor-default";
+        btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i><span>Klu ${clueIndex + 1} Terbuka</span>`;
+      }
+
+      state.kluTerbuka += 1;
+      state.poinSoal = Math.max(40, 100 - state.kluTerbuka * 20);
+
+      const pointsEl = document.getElementById("potential-points");
+      if (pointsEl) {
+        pointsEl.textContent = `Potensi: +${state.poinSoal} Poin`;
+      }
+
+      if (state.kluTerbuka < 3) {
+        const nextBtn = document.getElementById(`btn-clue-${state.kluTerbuka}`);
+        if (nextBtn) {
+          nextBtn.disabled = false;
+          nextBtn.className = "py-2.5 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all";
+          nextBtn.innerHTML = `<i data-lucide="key-round" class="w-3.5 h-3.5"></i><span>Buka Klu ${state.kluTerbuka + 1}</span>`;
+        }
+      }
+
+      lucide.createIcons();
+    }
+
+    // Memicu efek kilat/getaran pada kartu soal
+    function triggerCardEffect(type) {
+      const card = document.getElementById("question-card");
+      if (!card) return;
+      card.classList.remove("flash-success", "flash-error");
+      void card.offsetWidth;
+      card.classList.add(type === "success" ? "flash-success" : "flash-error");
+    }
+
+    // Mengunci kontrol input setelah soal selesai dijawab atau dilepas
+    function lockQuestionControls() {
+      state.sudahSelesaiSoal = true;
+      const inputEl = document.getElementById("answer-input");
+      const submitBtn = document.getElementById("btn-submit");
+      const giveupBtn = document.getElementById("btn-giveup");
+
+      if (inputEl) inputEl.disabled = true;
+      if (submitBtn) submitBtn.disabled = true;
+      if (giveupBtn) giveupBtn.disabled = true;
+
+      for (let i = 0; i < 3; i++) {
+        const b = document.getElementById(`btn-clue-${i}`);
+        if (b) b.disabled = true;
+      }
+    }
+
+    // Menampilkan tombol lanjut ke soal berikutnya / ringkasan
+    function showNextButton() {
+      const nextBox = document.getElementById("next-action-box");
+      if (nextBox) {
+        nextBox.classList.remove("hidden");
+        nextBox.classList.add("animate-in");
+      }
+    }
+
+    // Memproses jawaban pengguna saat form dikirim
+    function submitAnswer(event) {
+      event.preventDefault();
+      if (state.sudahSelesaiSoal) return;
+
+      const inputEl = document.getElementById("answer-input");
+      const feedbackBox = document.getElementById("feedback-box");
+      if (!inputEl || !feedbackBox) return;
+
+      const raw = inputEl.value.trim();
+      if (!raw) {
+        triggerCardEffect("error");
+        feedbackBox.className = "rounded-xl p-3.5 text-sm leading-relaxed border bg-amber-950/35 border-amber-500/35 text-amber-200 animate-in";
+        feedbackBox.textContent = "Silakan ketik jawabanmu terlebih dahulu.";
+        inputEl.focus();
+        return;
+      }
+
+      const item = state.antreanSoal[state.indeksSoal];
+      if (isAnswerCorrect(raw, item.jawaban)) {
+        const bonusStreak = state.streak >= 2 ? 10 : 0;
+        const totalDidapat = state.poinSoal + bonusStreak;
+
+        state.skor += totalDidapat;
+        state.streak += 1;
+
+        if (!state.selesaiIds.includes(item.id)) {
+          state.selesaiIds.push(item.id);
+        }
+
+        saveProgress();
+        updateHeader();
+        triggerCardEffect("success");
+        lockQuestionControls();
+
+        const infoBonus = bonusStreak > 0 ? ` (+${bonusStreak} bonus streak)` : "";
+        feedbackBox.className = "rounded-xl p-3.5 text-sm leading-relaxed border bg-emerald-950/40 border-emerald-500/40 text-emerald-200 space-y-1 animate-in";
+        feedbackBox.innerHTML = `
+          <div class="font-extrabold text-emerald-300">Tepat Sekali! +${totalDidapat} Poin${infoBonus}</div>
+          <p class="text-slate-200/90">${item.penjelasan}</p>
+        `;
+        showNextButton();
+      } else {
+        state.streak = 0;
+        saveProgress();
+        updateHeader();
+        triggerCardEffect("error");
+
+        const sisaKlu = 3 - state.kluTerbuka;
+        const saranKlu = sisaKlu > 0 ? ` Coba buka Klu ${state.kluTerbuka + 1} jika buntu.` : "";
+        feedbackBox.className = "rounded-xl p-3.5 text-sm leading-relaxed border bg-rose-950/40 border-rose-500/40 text-rose-200 animate-in";
+        feedbackBox.textContent = `Belum tepat! Coba pikirkan lagi.${saranKlu}`;
+        inputEl.focus();
+        inputEl.select();
+      }
+    }
+
+    // Menyerah pada soal aktif dan menampilkan jawaban serta penjelasan
+    function giveUpQuestion() {
+      if (state.sudahSelesaiSoal) return;
+
+      const item = state.antreanSoal[state.indeksSoal];
+      const feedbackBox = document.getElementById("feedback-box");
+
+      state.streak = 0;
+      saveProgress();
+      updateHeader();
+      lockQuestionControls();
+
+      if (feedbackBox) {
+        feedbackBox.className = "rounded-xl p-3.5 text-sm leading-relaxed border bg-slate-900/90 border-amber-500/35 text-slate-200 space-y-1 animate-in";
+        feedbackBox.innerHTML = `
+          <div class="font-extrabold text-amber-300">Jawaban: ${item.jawaban[0].toUpperCase()}</div>
+          <p class="text-slate-300">${item.penjelasan}</p>
+        `;
+      }
+
+      showNextButton();
+    }
+
+    // Melanjutkan ke soal berikutnya
+    function nextQuestion() {
+      state.indeksSoal += 1;
+      renderQuestion();
+    }
+
+    // Merender ringkasan akhir sesi
+    function renderSummary() {
+      clearTypingAnimation();
+      updateHeader();
+
+      const namaMode =
+        state.modeAktif === "acak"
+          ? "Mode Acak (Semua Kategori)"
+          : (DATABASE_SOAL[state.modeAktif]?.nama || "Kuis");
+
+      appEl.innerHTML = `
+        <section class="glass-panel rounded-3xl p-6 sm:p-8 text-center space-y-5 animate-in">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 flex items-center justify-center">
+            <i data-lucide="award" class="w-8 h-8"></i>
+          </div>
+
+          <div class="space-y-1.5">
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white">Sesi Selesai!</h1>
+            <p class="text-sm text-slate-400">Kategori: <span class="text-slate-200 font-semibold">${namaMode}</span></p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 max-w-md mx-auto">
+            <div class="rounded-2xl bg-slate-900/85 border border-slate-800 p-4">
+              <div class="text-xs font-mono text-slate-400">TOTAL SKOR</div>
+              <div class="text-xl sm:text-2xl font-extrabold text-amber-300 mt-1">${state.skor}</div>
+            </div>
+            <div class="rounded-2xl bg-slate-900/85 border border-slate-800 p-4">
+              <div class="text-xs font-mono text-slate-400">STREAK SAAT INI</div>
+              <div class="text-xl sm:text-2xl font-extrabold text-orange-300 mt-1">${state.streak}</div>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+            <button
+              type="button"
+              onclick="startGame('${state.modeAktif || "acak"}')"
+              class="py-3 px-5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-white font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+            >
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span>Main Lagi Mode Ini</span>
+            </button>
+            <button
+              type="button"
+              onclick="renderMenu()"
+              class="py-3 px-6 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold text-sm inline-flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition-all"
+            >
+              <i data-lucide="layout-grid" class="w-4 h-4 stroke-[2.4]"></i>
+              <span>Kembali ke Menu Utama</span>
+            </button>
+          </div>
+        </section>
+      `;
+
+      lucide.createIcons();
+    }
+
+    // Kontrol modal konfirmasi reset
+    function openResetModal() {
+      document.getElementById("reset-modal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeResetModal() {
+      document.getElementById("reset-modal").classList.add("hidden");
+    }
+
+    function confirmReset() {
+      state.skor = 0;
+      state.streak = 0;
+      state.selesaiIds = [];
+      saveProgress();
+      updateHeader();
+      closeResetModal();
+
+      if (!state.modeAktif) {
+        renderMenu();
+      }
+    }
+
+    // Menutup modal ketika menekan tombol Escape
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeResetModal();
+      }
+    });
+
+    // Inisialisasi aplikasi saat halaman siap
+    loadProgress();
+    renderMenu();
+  </script>
+</body>
+</html>
